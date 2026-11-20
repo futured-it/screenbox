@@ -1,0 +1,12 @@
+.venv/
+.uv-cache/
+__pycache__/
+.pytest_cache/
+*.pyc
+out/
+.DS_Store
+
+# keep outa the first commit rn
+examples/
+docs/
+SPEC.md
