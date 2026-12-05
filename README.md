@@ -23,6 +23,63 @@ The window scales the canvas up with hard pixel edges, tells you which pixel the
 cursor is over, zooms to the cursor when you scroll, and turns into a pixel
 inspector while you hold Shift.
 
+## Install
+
+`screenbox` isn't on PyPI yet, so it comes straight from GitHub. In a project
+managed by uv (and with Python 3.11+):
+
+```sh
+uv add "screenbox @ git+https://github.com/futured-it/screenbox.git"
+```
+
+That adds `screenbox` to your dependencies and records where it should come
+from, so uv doesn't go looking for it on PyPI:
+
+```toml
+[project]
+dependencies = [
+    "screenbox",
+]
+
+[tool.uv.sources]
+screenbox = { git = "https://github.com/futured-it/screenbox.git" }
+```
+
+Keep both halves. pip would happily accept a `screenbox @ git+…` URL in
+`dependencies`, but uv moves the URL into `[tool.uv.sources]` and leaves a plain
+name behind.
+
+### Pin it
+
+Without a ref, the install tracks the default branch. `uv sync` stays on the
+commit recorded in `uv.lock`, so nothing moves under you until you ask:
+
+```sh
+uv lock --upgrade-package screenbox   # move to the newest commit on the branch
+```
+
+To pin a tag or a commit instead — the safest thing for a course, so everyone
+gets the same build:
+
+```sh
+uv add "screenbox @ git+https://github.com/futured-it/screenbox.git@<tag-or-commit>"
+```
+
+which writes a `rev = "…"` into `[tool.uv.sources]`.
+
+### Other ways in
+
+```sh
+# a one-off script, without creating a project
+uv run --with "screenbox @ git+https://github.com/futured-it/screenbox.git" sketch.py
+
+# a project you don't manage with uv, or a plain venv
+uv pip install "screenbox @ git+https://github.com/futured-it/screenbox.git"
+pip install "screenbox @ git+https://github.com/futured-it/screenbox.git"
+```
+
+All of these need `git` on your `PATH` — uv shells out to it to fetch the repo.
+
 <!--
 ## Run it
 
