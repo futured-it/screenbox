@@ -21,6 +21,7 @@ from pathlib import Path
 import sdl2
 
 from screenbox._canvas import Canvas
+from screenbox import _png
 from screenbox._viewer import Viewer
 
 
@@ -32,27 +33,13 @@ def read_frame(ren, ow: int, oh: int) -> bytes:
 
 
 def write_png(path: Path, w: int, h: int, bgra: bytes) -> None:
-    raw = bytearray()
-    for y in range(h):
-        raw.append(0)
-        start = y * w * 4
-        for x in range(w):
-            i = start + x * 4
-            raw += bytes((bgra[i + 2], bgra[i + 1], bgra[i], 255))
-
-    def chunk(tag: bytes, data: bytes) -> bytes:
-        return (
-            struct.pack(">I", len(data))
-            + tag
-            + data
-            + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-        )
-
-    png = b"\x89PNG\r\n\x1a\n"
-    png += chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
-    png += chunk(b"IDAT", zlib.compress(bytes(raw), 6))
-    png += chunk(b"IEND", b"")
-    path.write_bytes(png)
+    """Renderer output is BGRA; the package writer wants RGB."""
+    rgb = bytearray(w * h * 3)
+    for i in range(w * h):
+        rgb[i * 3] = bgra[i * 4 + 2]
+        rgb[i * 3 + 1] = bgra[i * 4 + 1]
+        rgb[i * 3 + 2] = bgra[i * 4]
+    _png.write_png(path, w, h, bytes(rgb))
 
 
 def line_pattern(c: Canvas) -> None:

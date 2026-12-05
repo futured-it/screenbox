@@ -16,6 +16,8 @@ above this file (scaling, panning, inspecting, Retina) is colour-agnostic.
 
 from __future__ import annotations
 
+from . import _png
+
 BLACK = b"\x00\x00\x00\xff"
 WHITE = b"\xff\xff\xff\xff"
 MODES = ("mono", "gray", "rgb")
@@ -200,6 +202,40 @@ class Canvas:
             ]
             for y in range(self.height)
         ]
+
+    def to_rgb(self) -> bytes:
+        """The screen as three bytes per pixel, row-major — what a PNG holds."""
+        buf = self.buf
+        count = self.width * self.height
+        out = bytearray(count * 3)
+        if self.mode == "rgb":
+            for i in range(count):
+                j = i * 4
+                out[i * 3] = buf[j + 2]
+                out[i * 3 + 1] = buf[j + 1]
+                out[i * 3 + 2] = buf[j]
+        else:
+            for i in range(count):
+                value = buf[i * 4]          # mono and gray are equal channels
+                out[i * 3] = value
+                out[i * 3 + 1] = value
+                out[i * 3 + 2] = value
+        return bytes(out)
+
+    def save(self, path, scale: int = 1):
+        """Write the screen to a PNG file and return the path written.
+
+        ``scale`` blows the image up by a whole number with hard edges, for when
+        you want the picture to look like the window rather than like the canvas
+        (a 64x64 PNG is correct, but small).
+        """
+        if not isinstance(scale, int) or scale < 1:
+            raise ValueError(f"scale must be a whole number >= 1, got {scale!r}")
+        rgb = self.to_rgb()
+        width, height = self.width, self.height
+        if scale > 1:
+            rgb = _png.upscale_rgb(rgb, width, height, scale)
+        return _png.write_png(path, width * scale, height * scale, rgb)
 
     def to_ascii(self, on: str = "#", off: str = ".") -> str:
         """The screen as text.

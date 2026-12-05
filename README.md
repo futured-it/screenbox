@@ -2,8 +2,8 @@
 
 ## screenbox
 
-<img src="https://img.shields.io/badge/python-3.11%2B-blue">
-<img src="https://img.shields.io/badge/license-MIT-blue">
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![MIT License](https://img.shields.io/badge/license-MIT-blue)
 
 A virtual display for teaching graphics from pixels up.
 
@@ -104,6 +104,7 @@ uv run examples/line.py
 | `setframe(rows)` | Replace the whole screen: rows of values, or flat row-major (one byte per pixel for mono/gray, three for rgb). |
 | `refresh()` | Show it. Blocks until the window has finished animating, and paces to the display. |
 | `wait(seconds)` | Hold this frame on screen for a while *without* freezing the window. |
+| `save(path, scale=1)` | Write the screen to a PNG. `scale` blows it up with hard edges. |
 | `getpixel(x, y)` / `frame()` / `to_ascii()` | Read pixels back — for tests, or to print the screen in a terminal. |
 | `close()` | Close the window now. |
 
@@ -125,6 +126,13 @@ screen.refresh()
 Values are clamped rather than rejected: `300` on a gray screen is white, not a
 crash. `gray` and `rgb` screens print as a density ramp, so `to_ascii()` still
 works for checking a frame with no window.
+
+## Saving
+
+```python
+screen.save("drawing")        # -> drawing.png, exactly 64x64
+screen.save("poster", 8)      # -> poster.png, 512x512, hard edges
+```
 
 ## The window
 

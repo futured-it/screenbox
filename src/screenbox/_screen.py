@@ -112,6 +112,15 @@ class Screen:
 
     # -- window ----------------------------------------------------------
 
+    def save(self, path, scale: int = 1):
+        """Write the screen to a PNG and return the path written.
+
+        Saves the canvas itself, not the window: what a student hands in is the
+        64x64 (or 96x96) image, exact to the pixel. ``scale=8`` blows it up with
+        hard edges if you want it to look like the window.
+        """
+        return self._canvas.save(path, scale)
+
     def close(self) -> None:
         """Close the window now. Otherwise it stays open until you close it."""
         if self._viewer is not None:
