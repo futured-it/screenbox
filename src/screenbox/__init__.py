@@ -1,4 +1,4 @@
-"""screenbox — a virtual monochrome display for learning graphics from pixels up."""
+"""screenbox — a virtual pixel display for learning graphics from pixels up."""
 
 from screenbox._screen import Screen
 

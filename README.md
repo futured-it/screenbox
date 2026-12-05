@@ -2,10 +2,13 @@
 
 ## screenbox
 
+<img src="https://img.shields.io/badge/python-3.11%2B-blue">
+<img src="https://img.shields.io/badge/license-MIT-blue">
+
 A virtual display for teaching graphics from pixels up.
 
-`Screen` gives you a grid of black and white pixels and exactly four ways to
-touch it. No `line()`, no `circle()`, no `fill()` — those are the thing the
+`Screen` gives you a grid of pixels — one bit each, 256 greys, or full colour —
+and exactly four ways to touch it. No `line()`, no `circle()`, no `fill()` — those are the thing the
 student is supposed to build, with linear interpolation and the circle equation.
 
 ```python
@@ -91,20 +94,37 @@ uv run examples/line.py
 
 ## The whole API
 
-(as of right now, it's just a few calls, but more will come, colors will be added, and the window will be more fully featured)
+(a handful of calls on purpose: shapes are the homework, not the API)
 
 | Call | What it does |
 |---|---|
-| `Screen(width, height, *, title=None, zoom=8, view=True)` | A canvas and a window. `zoom` is points per pixel. |
-| `setpixel(x, y, value)` | 0 is black, 1 is white. Out of bounds is clipped, not an error. |
-| `clear(value=0)` | Fill everything with one colour. |
-| `setframe(rows)` | Replace the whole screen: rows of 0/1, or a flat row-major sequence. |
+| `Screen(width, height, *, mode="mono", title=None, zoom=8, view=True)` | A canvas and a window. `mode` is `"mono"`, `"gray"` or `"rgb"`; `zoom` is points per pixel. |
+| `setpixel(x, y, value)` | 0/1 for mono, 0–255 for gray, `(r, g, b)` or `0xRRGGBB` for rgb. Out of bounds is clipped, not an error. |
+| `clear(value=0)` | Fill everything with one value. |
+| `setframe(rows)` | Replace the whole screen: rows of values, or flat row-major (one byte per pixel for mono/gray, three for rgb). |
 | `refresh()` | Show it. Blocks until the window has finished animating, and paces to the display. |
 | `wait(seconds)` | Hold this frame on screen for a while *without* freezing the window. |
 | `getpixel(x, y)` / `frame()` / `to_ascii()` | Read pixels back — for tests, or to print the screen in a terminal. |
 | `close()` | Close the window now. |
 
 Coordinates start at (0, 0) in the top-left; x grows right, y grows down.
+
+## Colour
+
+`mode="gray"` is 0–255 per pixel, `mode="rgb"` is three numbers. That is the only
+difference — the window, the zoom, the inspector and the readback are identical.
+
+```python
+screen = Screen(96, 96, mode="gray")
+for y in range(96):
+    for x in range(96):
+        screen.setpixel(x, y, int(255 * x / 95))
+screen.refresh()
+```
+
+Values are clamped rather than rejected: `300` on a gray screen is white, not a
+crash. `gray` and `rgb` screens print as a density ramp, so `to_ascii()` still
+works for checking a frame with no window.
 
 ## The window
 
@@ -147,8 +167,8 @@ Three things worth knowing:
   pixel is 16 hard-edged pixels on a Retina display and text stays sharp.
 - **Headless.** `Screen(..., view=False)` (or `SCREENBOX_HEADLESS=1`) gives you a
   screen with no window lol. Useful for tests, and `screen.to_ascii()`.
-- **Only monochrome for now.** The pixel buffer already stores 8-bit values, so a
-  grayscale screen is a later addition rather than a rewrite.
+- **One mode per screen.** `mode` is fixed when you construct the screen; the
+  window chrome, the inspector and the scaling don't care which one you picked.
 
 ## Development
 

@@ -294,10 +294,17 @@ class Viewer:
         frac = max(gap_w / max(1, ow), gap_h / max(1, L.area_h))
         return min(1.0, frac * T.STRIPE_FADE)
 
-    def _hover_on(self) -> bool:
+    def _hover_colour(self) -> tuple[str, tuple[int, int, int] | None]:
+        """How the hovered pixel reads in the status bar, per screen mode."""
         if self.hover is None:
-            return False
-        return self.canvas.getpixel(*self.hover) == 1
+            return "–", None
+        value = self.canvas.getpixel(*self.hover)
+        mode = self.canvas.mode
+        if mode == "mono":
+            return ("white", (255, 255, 255)) if value else ("black", (0, 0, 0))
+        if mode == "gray":
+            return f"{value:>3}", (value, value, value)
+        return f"#{value[0]:02X}{value[1]:02X}{value[2]:02X}", value
 
     def _render(self, present: bool = True) -> None:
         ow, oh, dpi = self._geom()
@@ -336,8 +343,9 @@ class Viewer:
             draw_crosshair(self.ren, L.x, L.y, L.scale, self.hover[0], self.hover[1], dpi)
 
         sdl2.SDL_RenderSetClipRect(self.ren, None)
+        label, rgb = self._hover_colour()
         self._link_rect = draw_status_bar(
-            self.ren, self.text, ow, oh, dpi, self.hover, self._hover_on(),
+            self.ren, self.text, ow, oh, dpi, self.hover, label, rgb,
             self.canvas.width, self.canvas.height, self._zoom_label(), L.bar,
             show_link=self._show_link(), link_hover=self._link_hover,
         )

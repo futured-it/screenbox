@@ -26,11 +26,11 @@ def _unclip(ren) -> None:
     sdl2.SDL_RenderSetClipRect(ren, None)
 
 
-def _swatch(ren, x: int, y: int, size: int, on: bool) -> None:
+def _swatch(ren, x: int, y: int, size: int, colour: tuple[int, int, int]) -> None:
     """A colour chip: filled with the pixel colour, outlined so black reads on a dark bar."""
     sdl2.SDL_SetRenderDrawColor(ren, *T.VALUE, 255)
     _fill(ren, x, y, size, size)
-    sdl2.SDL_SetRenderDrawColor(ren, *(T.WHITE_PIXEL if on else T.BLACK_PIXEL), 255)
+    sdl2.SDL_SetRenderDrawColor(ren, *colour, 255)
     inset = max(1, size // 8)
     _fill(ren, x + inset, y + inset, size - 2 * inset, size - 2 * inset)
 
@@ -42,7 +42,8 @@ def draw_status_bar(
     oh: int,
     dpi: float,
     hover: tuple[int, int] | None,
-    pixel_on: bool,
+    colour_text: str,
+    colour_rgb: tuple[int, int, int] | None,
     canvas_w: int,
     canvas_h: int,
     zoom_label: str,
@@ -70,7 +71,7 @@ def draw_status_bar(
         colour = "–"
     else:
         coords = f"{hover[0]:>{digits}}, {hover[1]:>{digits}}"
-        colour = "white" if pixel_on else "black"
+        colour = colour_text
 
     # -- what fits -------------------------------------------------------
     # Priority: the pixel readout, then the colour, then the reset link, then
@@ -120,7 +121,7 @@ def draw_status_bar(
 
     if use_colour:
         _colour_group(
-            ren, text, x, y, size, line_h, colour, pixel_on, side, gap, group, True
+            ren, text, x, y, size, line_h, colour, colour_rgb, side, gap, group, True
         )
 
     link_rect = None
@@ -140,14 +141,14 @@ def draw_status_bar(
 
 
 def _colour_group(
-    ren, text, x, y, size, line_h, colour, pixel_on, side, gap, group, with_label
+    ren, text, x, y, size, line_h, colour, colour_rgb, side, gap, group, with_label
 ) -> None:
     x += group
     if with_label:
         x += text.draw("color:", x, y, size, T.LABEL)
         x += gap
-    if side:
-        _swatch(ren, x, y + (line_h - side) // 2, side, pixel_on)
+    if side and colour_rgb is not None:
+        _swatch(ren, x, y + (line_h - side) // 2, side, colour_rgb)
         x += side + gap
     text.draw(colour, x, y, size, T.VALUE)
 

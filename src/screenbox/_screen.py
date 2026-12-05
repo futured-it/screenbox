@@ -25,8 +25,11 @@ def _hold_open() -> None:
 atexit.register(_hold_open)
 
 
-def default_title(width: int, height: int) -> str:
-    return f"Monochrome, {width}×{height} pixel"
+_MODE_LABEL = {"mono": "Monochrome", "gray": "Grayscale", "rgb": "RGB"}
+
+
+def default_title(width: int, height: int, mode: str = "mono") -> str:
+    return f"{_MODE_LABEL[mode]}, {width}×{height} pixel"
 
 
 class Screen:
@@ -45,12 +48,13 @@ class Screen:
         width: int,
         height: int,
         *,
+        mode: str = "mono",
         title: str | None = None,
         zoom: float = 8.0,
         view: bool = True,
     ) -> None:
-        self._canvas = Canvas(width, height)
-        self._title = title or default_title(width, height)
+        self._canvas = Canvas(width, height, mode)
+        self._title = title or default_title(width, height, mode)
         self._viewer = None
         if view and not os.environ.get("SCREENBOX_HEADLESS"):
             from ._viewer import Viewer
@@ -125,6 +129,11 @@ class Screen:
         self._title = str(value)
         if self._viewer is not None:
             self._viewer.title = self._title
+
+    @property
+    def mode(self) -> str:
+        """``"mono"``, ``"gray"`` or ``"rgb"``."""
+        return self._canvas.mode
 
     @property
     def width(self) -> int:
