@@ -35,13 +35,13 @@ def test_gray_clamps_instead_of_crashing():
 def test_gray_clear():
     c = Canvas(4, 2, "gray")
     c.clear(200)
-    assert all(v == 200 for row in c.frame() for v in row)
+    assert all(v == 200 for row in c.frame(list=True) for v in row)
 
 
 def test_gray_flat_frame_of_bytes():
     c = Canvas(3, 2, "gray")
-    c.setframe(bytes([0, 10, 20, 30, 40, 50]))
-    assert c.frame() == [[0, 10, 20], [30, 40, 50]]
+    c.setframe(bytes([0, 10, 20, 30, 40, 50]))   # row-major, the storage order
+    assert c.frame(list=True) == [[0, 30], [10, 40], [20, 50]]
 
 
 def test_gray_ascii_is_a_ramp():
@@ -84,10 +84,10 @@ def test_rgb_flat_frame_is_three_bytes_per_pixel():
         c.setframe(bytes(5))
 
 
-def test_rgb_rows_frame():
+def test_rgb_columns_frame():
     c = Canvas(2, 1, "rgb")
-    c.setframe([[(1, 2, 3), (4, 5, 6)]])
-    assert c.frame() == [[(1, 2, 3), (4, 5, 6)]]
+    c.setframe([[(1, 2, 3)], [(4, 5, 6)]])
+    assert c.frame(list=True) == [[(1, 2, 3)], [(4, 5, 6)]]
 
 
 def test_rgb_ascii_follows_luminance():
@@ -116,3 +116,28 @@ def test_screen_gradient_end_to_end():
     for x in range(4):
         s.setpixel(x, 0, int(255 * x / 3))
     assert [s.getpixel(x, 0) for x in range(4)] == [0, 85, 170, 255]
+
+
+def test_gray_frame_bytes_are_one_byte_per_pixel():
+    c = Canvas(3, 2, "gray")
+    c.setpixel(1, 1, 200)
+    flat = c.frame()
+    assert isinstance(flat, bytearray)
+    assert len(flat) == 6
+    assert flat[1 * 3 + 1] == 200       # row-major: (y * width + x)
+
+
+def test_rgb_frame_bytes_are_three_per_pixel_in_order():
+    c = Canvas(2, 1, "rgb")
+    c.setpixel(0, 0, (1, 2, 3))
+    c.setpixel(1, 0, (4, 5, 6))
+    assert list(c.frame()) == [1, 2, 3, 4, 5, 6]
+
+
+def test_flat_frame_round_trips_in_every_mode():
+    for mode, value in (("mono", 1), ("gray", 128), ("rgb", (10, 20, 30))):
+        c = Canvas(4, 3, mode)
+        c.setpixel(2, 1, value)
+        other = Canvas(4, 3, mode)
+        other.setframe(c.frame())
+        assert other.frame(list=True) == c.frame(list=True), mode

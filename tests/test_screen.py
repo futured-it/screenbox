@@ -41,10 +41,11 @@ def test_line_from_interpolation():
 
 def test_setframe_and_frame_round_trip():
     s = screen()
-    rows = [[0] * 8 for _ in range(4)]
-    rows[2][5] = 1
-    s.setframe(rows)
-    assert s.frame() == rows
+    columns = [[0] * 4 for _ in range(8)]
+    columns[5][2] = 1
+    s.setframe(columns)
+    assert s.frame(list=True) == columns
+    assert s.getpixel(5, 2) == 1
 
 
 def test_default_title_and_headless_title():

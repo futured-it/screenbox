@@ -72,9 +72,9 @@ class Screen:
         """Fill the screen with one colour (0 black, 1 white)."""
         self._canvas.clear(value)
 
-    def setframe(self, rows) -> None:
-        """Replace the whole screen: rows of 0/1, or a flat row-major sequence."""
-        self._canvas.setframe(rows)
+    def setframe(self, columns) -> None:
+        """Replace the whole screen: columns of values (``[x][y]``), or flat bytes."""
+        self._canvas.setframe(columns)
 
     def refresh(self) -> None:
         """Show the screen. Blocks until the window has finished animating.
@@ -102,9 +102,13 @@ class Screen:
         """Read one pixel back (0 or 1). Raises IndexError outside the screen."""
         return self._canvas.getpixel(x, y)
 
-    def frame(self) -> list[list[int]]:
-        """The whole screen as rows of 0/1."""
-        return self._canvas.frame()
+    def frame(self, *, list: bool = False):
+        """The whole screen as pixels: bytes by default, ``list=True`` for columns.
+
+        Bytes come back in the same layout ``setframe()`` takes; columns are
+        ``columns[x][y]``, the same order as ``setpixel(x, y)``.
+        """
+        return self._canvas.frame(list=list)
 
     def to_ascii(self, on: str = "#", off: str = ".") -> str:
         """The whole screen as text, one character per pixel."""

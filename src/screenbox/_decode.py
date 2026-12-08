@@ -73,16 +73,36 @@ def load_rgb(path) -> tuple[int, int, bytes]:
     return width, height, bytes(tight)
 
 
-def read_image(path) -> tuple[int, int, bytearray]:
-    """Read a PNG or JPEG into raw pixels.
+def read_image(path, *, list: bool = False):
+    """Read a PNG or JPEG into pixels.
 
-    Returns ``(width, height, pixels)``, where ``pixels`` is a bytearray with
-    three bytes per pixel — red, green, blue — going row by row. Pixel (x, y)
-    starts at ``(y * width + x) * 3``.
+    Two shapes, same picture:
 
-    The image comes back at its own size; nothing is scaled or cropped. A phone
-    photo is therefore tens of millions of bytes, which is exactly why shrinking
-    one is a good first exercise.
+    ``read_image(path)``
+        ``(width, height, pixels)`` with ``pixels`` a bytearray of three bytes
+        per pixel — red, green, blue — row by row. Pixel (x, y) starts at
+        ``(y * width + x) * 3``. Cheap: a 640x360 photo is 0.7 MB.
+
+    ``read_image(path, list=True)``
+        ``(width, height, columns)`` with ``columns[x][y]`` an ``(r, g, b)``
+        tuple, indexed the same way as ``setpixel(x, y)``. Readable, but every
+        pixel is an object: the same photo costs ~20 MB, and a phone photo about
+        a gigabyte. Use it for pictures small enough to think about.
+
+    Nothing is scaled or cropped; the image comes back at its own size. Shrinking
+    one — every Nth pixel, or averaging blocks — is a good first exercise.
     """
     width, height, rgb = load_rgb(path)
-    return width, height, bytearray(rgb)
+    if not list:
+        return width, height, bytearray(rgb)
+
+    stride = width * 3
+    columns = []
+    for x in range(width):
+        column = []
+        index = x * 3
+        for _ in range(height):
+            column.append((rgb[index], rgb[index + 1], rgb[index + 2]))
+            index += stride
+        columns.append(column)
+    return width, height, columns

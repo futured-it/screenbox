@@ -29,6 +29,9 @@ _GREY = tuple(bytes((v, v, v, 255)) for v in range(256))
 # Densities used by to_ascii() for the modes that have more than two values.
 _RAMP = " .:-=+*#%@"
 
+# Mono storage is 0 or 255; a flat frame is 0 or 1, like setframe() expects.
+_MONO_BYTE = bytes(1 if value else 0 for value in range(256))
+
 
 def _byte(value) -> int:
     """A 0–255 channel value. Out of range is clamped, like out-of-bounds pixels."""
@@ -104,35 +107,37 @@ class Canvas:
         else:
             self.buf[:] = self._encode(value) * (self.width * self.height)
 
-    def setframe(self, rows) -> None:
+    def setframe(self, columns) -> None:
         """Replace the whole screen at once.
 
-        Accepts a sequence of rows (``rows[y][x]``) or a flat sequence in
-        row-major order. A flat ``bytes``/``bytearray`` is the fast path, and its
-        layout depends on the mode: one byte per pixel for mono and gray, three
-        (r, g, b) per pixel for rgb.
+        Accepts a sequence of *columns*, ``columns[x][y]``, indexed the same way
+        as ``setpixel(x, y)``. It also accepts a flat ``bytes``/``bytearray`` in
+        the raw storage order — row by row, one byte per pixel for mono and gray,
+        three (r, g, b) per pixel for rgb — which is the layout image files use
+        and the layout ``read_image`` hands you.
         """
         width, height = self.width, self.height
-        if isinstance(rows, (bytes, bytearray, memoryview)):
-            self._setframe_flat(rows)
+        if isinstance(columns, (bytes, bytearray, memoryview)):
+            self._setframe_flat(columns)
             return
 
-        if isinstance(rows, str):
-            raise TypeError("setframe() takes rows of pixels, not a string")
+        if isinstance(columns, str):
+            raise TypeError("setframe() takes columns of pixels, not a string")
 
-        frame_rows = list(rows)
-        if len(frame_rows) != height:
-            raise ValueError(f"frame has {len(frame_rows)} rows, expected {height}")
+        frame = list(columns)
+        if len(frame) != width:
+            raise ValueError(f"frame has {len(frame)} columns, expected {width}")
         buf = self.buf
         encode = self._encode
         mono = self.mode == "mono"
-        for y, row in enumerate(frame_rows):
-            row = list(row)
-            if len(row) != width:
-                raise ValueError(f"row {y} has {len(row)} pixels, expected {width}")
-            base = y * width * 4
-            for x, value in enumerate(row):
-                offset = base + x * 4
+        for x, column in enumerate(frame):
+            column = list(column)
+            if len(column) != height:
+                raise ValueError(
+                    f"column {x} has {len(column)} pixels, expected {height}"
+                )
+            for y, value in enumerate(column):
+                offset = (y * width + x) * 4
                 if mono:
                     buf[offset : offset + 4] = WHITE if value else BLACK
                 else:
@@ -184,27 +189,55 @@ class Canvas:
             return self.buf[offset]
         return (self.buf[offset + 2], self.buf[offset + 1], self.buf[offset])
 
-    def frame(self):
-        """The whole screen as rows of values (0/1, 0–255, or (r, g, b))."""
+    def frame(self, *, list: bool = False):
+        """The whole screen as pixels, in either shape.
+
+        By default it is a **bytearray** in the same layout ``setframe()``
+        accepts — one byte per pixel for mono and gray, three (r, g, b) for rgb,
+        row by row — so ``screen.setframe(screen.frame())`` changes nothing.
+
+        ``list=True`` gives **columns**, ``columns[x][y]``, the same order as
+        ``setpixel(x, y)``.
+        """
+        if list:
+            return self._frame_columns()
+        return self._frame_bytes()
+
+    def _frame_bytes(self) -> bytearray:
+        width, height = self.width, self.height
+        count = width * height
+        buf = self.buf
+        if self.mode == "rgb":
+            out = bytearray(count * 3)
+            out[0::3] = buf[2::4]
+            out[1::3] = buf[1::4]
+            out[2::3] = buf[0::4]
+            return out
+        if self.mode == "gray":
+            return bytearray(buf[0::4])
+        return bytearray(buf[0::4]).translate(_MONO_BYTE)
+
+    def _frame_columns(self):
         buf = self.buf
         width = self.width
+        height = self.height
         if self.mode == "mono":
             return [
-                [1 if buf[(y * width + x) * 4] else 0 for x in range(width)]
-                for y in range(self.height)
+                [1 if buf[(y * width + x) * 4] else 0 for y in range(height)]
+                for x in range(width)
             ]
         if self.mode == "gray":
             return [
-                [buf[(y * width + x) * 4] for x in range(width)]
-                for y in range(self.height)
+                [buf[(y * width + x) * 4] for y in range(height)]
+                for x in range(width)
             ]
         return [
             [
                 (buf[(y * width + x) * 4 + 2], buf[(y * width + x) * 4 + 1],
                  buf[(y * width + x) * 4])
-                for x in range(width)
+                for y in range(height)
             ]
-            for y in range(self.height)
+            for x in range(width)
         ]
 
     def to_rgb(self) -> bytes:

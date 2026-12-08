@@ -94,3 +94,42 @@ def test_reading_a_png_we_wrote_ourselves(tmp_path):
     assert (width, height) == (2, 2)
     assert bytes(pixels[0:3]) == bytes([1, 2, 3])
     assert bytes(pixels[9:12]) == bytes([250, 251, 252])
+
+
+def test_list_is_indexed_x_then_y(tmp_path):
+    path = make_image(
+        tmp_path,
+        "grid2",
+        [
+            [(1, 1, 1), (2, 2, 2)],
+            [(3, 3, 3), (4, 4, 4)],
+        ],
+    )
+    width, height, columns = read_image(path, list=True)
+    assert (width, height) == (2, 2)
+    assert columns[0][0] == (1, 1, 1)
+    assert columns[1][0] == (2, 2, 2)
+    assert columns[0][1] == (3, 3, 3)
+    assert columns[1][1] == (4, 4, 4)
+
+
+def test_columns_and_bytes_are_the_same_picture(tmp_path):
+    path = make_image(
+        tmp_path,
+        "both",
+        [[(255, 0, 0), (0, 255, 0)], [(0, 0, 255), (9, 8, 7)]],
+    )
+    width, height, pixels = read_image(path)
+    _, _, columns = read_image(path, list=True)
+    for x in range(width):
+        for y in range(height):
+            i = (y * width + x) * 3
+            assert columns[x][y] == (pixels[i], pixels[i + 1], pixels[i + 2])
+
+
+def test_columns_round_trip_through_setframe(tmp_path):
+    path = make_image(tmp_path, "rt", [[(1, 2, 3), (4, 5, 6)], [(7, 8, 9), (10, 11, 12)]])
+    width, height, columns = read_image(path, list=True)
+    screen = Screen(width, height, mode="rgb", view=False)
+    screen.setframe(columns)
+    assert screen.frame(list=True) == columns

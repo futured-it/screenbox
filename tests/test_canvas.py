@@ -16,7 +16,7 @@ def test_setpixel_and_getpixel():
     c.setpixel(1, 2, 1)
     assert c.getpixel(1, 2) == 1
     assert c.getpixel(2, 2) == 0
-    assert sum(map(sum, c.frame())) == 1
+    assert sum(c.frame()) == 1
 
 
 def test_setpixel_truthiness():
@@ -36,7 +36,7 @@ def test_out_of_bounds_writes_clip_silently():
     for x, y in [(-1, 0), (0, -1), (8, 0), (0, 4), (-5, -5), (100, 100)]:
         c.setpixel(x, y, 1)
     assert c.clipped == 6
-    assert sum(map(sum, c.frame())) == 0
+    assert sum(c.frame()) == 0
 
 
 def test_float_coordinates_truncate():
@@ -59,18 +59,20 @@ def test_getpixel_out_of_bounds_raises():
 def test_clear():
     c = canvas()
     c.clear(1)
-    assert sum(map(sum, c.frame())) == 32
+    assert sum(c.frame()) == 32
     c.clear()
-    assert sum(map(sum, c.frame())) == 0
+    assert sum(c.frame()) == 0
 
 
-def test_setframe_from_rows():
+def test_setframe_from_columns():
     c = canvas()
-    rows = [[0] * 8 for _ in range(4)]
-    rows[1][2] = 1
-    rows[3][7] = 1
-    c.setframe(rows)
-    assert c.frame() == rows
+    columns = [[0] * 4 for _ in range(8)]
+    columns[2][1] = 1          # frame[x][y], same order as setpixel
+    columns[7][3] = 1
+    c.setframe(columns)
+    assert c.frame(list=True) == columns
+    assert c.getpixel(2, 1) == 1
+    assert c.getpixel(7, 3) == 1
 
 
 def test_setframe_from_flat():
@@ -79,7 +81,7 @@ def test_setframe_from_flat():
     flat[2 + 1 * 8] = 1
     c.setframe(flat)
     assert c.getpixel(2, 1) == 1
-    assert sum(map(sum, c.frame())) == 1
+    assert sum(c.frame()) == 1
 
 
 def test_setframe_rejects_wrong_shapes():
@@ -107,3 +109,23 @@ def test_bad_dimensions():
             pass
         else:
             raise AssertionError(f"{w}x{h} should be rejected")
+
+
+def test_frame_bytes_round_trip_through_setframe():
+    c = canvas()
+    c.setpixel(0, 0, 1)
+    c.setpixel(7, 3, 1)
+    flat = c.frame()
+    assert isinstance(flat, bytearray)
+    assert len(flat) == 8 * 4
+    other = canvas()
+    other.setframe(flat)
+    assert other.frame(list=True) == c.frame(list=True)
+
+
+def test_frame_bytes_are_zero_and_one_for_mono():
+    c = canvas()
+    c.clear(1)
+    assert set(c.frame()) == {1}
+    c.clear(0)
+    assert set(c.frame()) == {0}
