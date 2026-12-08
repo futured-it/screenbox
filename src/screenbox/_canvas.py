@@ -147,9 +147,13 @@ class Canvas:
                     f"rgb frame has {len(flat)} bytes, expected {width * height * 3} "
                     f"({width}x{height}x3)"
                 )
-            for i in range(width * height):
-                r, g, b = flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]
-                buf[i * 4 : i * 4 + 4] = bytes((b, g, r, 255))
+            count = width * height
+            # Four strided copies instead of a per-pixel loop: this is the path
+            # a whole photo takes, and 12 megapixels is 12 million iterations.
+            buf[0::4] = flat[2::3]
+            buf[1::4] = flat[1::3]
+            buf[2::4] = flat[0::3]
+            buf[3::4] = b"\xff" * count
             return
 
         if len(flat) != width * height:
